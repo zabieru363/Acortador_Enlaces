@@ -11,7 +11,7 @@ public class ShortenerMapper {
         return new ShortenedURLDTO(
                 shortenedURL.getId(),
                 shortenedURL.getOriginalUrl(),
-                shortenedURL.getShortedUrl(),
+                shortenedURL.getShortUrl(),
                 shortenedURL.getUrlCode()
         );
     }

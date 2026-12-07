@@ -6,13 +6,14 @@ import com.proyectos.shortener.entities.dto.ShortenedURLDTO;
 import com.proyectos.shortener.repositories.ShortenerRepository;
 import com.proyectos.shortener.services.ShortenerService;
 import lombok.RequiredArgsConstructor;
+import org.sqids.Sqids;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.security.SecureRandom;
+import java.util.List;
 import static com.proyectos.shortener.services.mappers.ShortenerMapper.fromShortenedURLtoShortenedURLDTO;
 
 @Service
@@ -21,30 +22,9 @@ public class ShortenerServiceImpl implements ShortenerService {
 
     private final ShortenerRepository shortenerRepository;
 
-    private static final String CODE_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    private static final int CODE_LENGTH = 6;
     private static final int MAX_URL_LENGTH = 2048;
 
-    private final SecureRandom random = new SecureRandom();
-
-    private String generateRandomCode() {
-        var code = new StringBuilder();
-
-        for (var i = 0; i < CODE_LENGTH; i++)
-            code.append(CODE_CHARS.charAt(random.nextInt(CODE_CHARS.length())));
-
-        return code.toString();
-    }
-
-    private String generateUniqueCode() {
-        String code;
-
-        do {
-            code = generateRandomCode();
-        } while (shortenerRepository.existsByUrlCode(code));
-
-        return code;
-    }
+    private final Sqids sqids;
 
     private void validateUrl(String url) {
         if (url.length() > MAX_URL_LENGTH)
@@ -83,16 +63,19 @@ public class ShortenerServiceImpl implements ShortenerService {
 
         var shortenedURL = new ShortenedURL();
 
-        String code = generateUniqueCode();
+        shortenedURL.setOriginalUrl(url);
+
+        shortenedURL = shortenerRepository.save(shortenedURL);
+
+        String code = sqids.encode(List.of(shortenedURL.getId()));
         String shortenedUrl = buildShortUrl(code);
 
-        shortenedURL.setOriginalUrl(url);
-        shortenedURL.setShortedUrl(shortenedUrl);
+        shortenedURL.setShortUrl(shortenedUrl);
         shortenedURL.setUrlCode(code);
 
-        ShortenedURL saved = shortenerRepository.save(shortenedURL);
+        shortenedURL = shortenerRepository.save(shortenedURL);
 
-        return fromShortenedURLtoShortenedURLDTO(saved);
+        return fromShortenedURLtoShortenedURLDTO(shortenedURL);
     }
 
     @Override
@@ -104,6 +87,7 @@ public class ShortenerServiceImpl implements ShortenerService {
     }
 
     @Override
+    @Transactional
     public ShortenedURLDTO deleteUrl(String urlCode) {
         ShortenedURL shortenedURL = shortenerRepository.findByUrlCode(urlCode).orElseThrow(
                 () -> new ServiceException("El código " + urlCode + " no está asociado a ninguna URL",

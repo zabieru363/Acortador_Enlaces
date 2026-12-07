@@ -27,8 +27,8 @@ public class ShortenedURL {
     @Column(name = "original_url", length = 2048)
     private String originalUrl;
 
-    @Column(name = "shorted_url")
-    private String shortedUrl;
+    @Column(name = "short_url")
+    private String shortUrl;
 
     @Column(name = "original_code", unique = true)
     private String urlCode;

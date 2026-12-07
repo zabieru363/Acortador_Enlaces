@@ -7,8 +7,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -18,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@ActiveProfiles("dev")
 @AutoConfigureMockMvc
 class ShortenerControllerTests {
 
@@ -64,6 +67,22 @@ class ShortenerControllerTests {
                 .andExpect(status().isCreated());
         mockMvc.perform(post("/shortener").param("url", prefix + "a".repeat(2049 - prefix.length())))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void generatesDistinctSixCharacterCodes() throws Exception {
+        var codes = new java.util.HashSet<String>();
+
+        for (var i = 0; i < 5; i++) {
+            var body = mockMvc.perform(post("/shortener").param("url", "https://example.com/" + i))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+            String code = JsonPath.read(body, "$.urlCode");
+            assertTrue(code.matches("[a-zA-Z0-9]{6}"), code);
+            codes.add(code);
+        }
+
+        assertEquals(5, codes.size());
     }
 
     @Test
