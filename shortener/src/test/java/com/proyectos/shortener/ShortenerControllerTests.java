@@ -10,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -70,6 +71,53 @@ class ShortenerControllerTests {
         mockMvc.perform(get("/shortener/zzzzzz"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.httpStatus").value(404));
+    }
+
+    @Test
+    void deletesShortenedUrl() throws Exception {
+        var url = "https://example.com/borrar";
+        var body = mockMvc.perform(post("/shortener").param("url", url))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$.id");
+        String code = JsonPath.read(body, "$.urlCode");
+        String shortUrl = JsonPath.read(body, "$.shortedUrl");
+
+        mockMvc.perform(delete("/shortener/" + code))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.originalUrl").value(url))
+                .andExpect(jsonPath("$.shortedUrl").value(shortUrl))
+                .andExpect(jsonPath("$.urlCode").value(code));
+
+        // Tras borrarla, ni redirige ni se puede borrar de nuevo
+        mockMvc.perform(get("/shortener/" + code))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/shortener/" + code))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value(404));
+    }
+
+    @Test
+    void deletesOnlyTheRequestedUrl() throws Exception {
+        var first = mockMvc.perform(post("/shortener").param("url", "https://example.com/uno"))
+                .andReturn().getResponse().getContentAsString();
+        var second = mockMvc.perform(post("/shortener").param("url", "https://example.com/dos"))
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(delete("/shortener/" + JsonPath.read(first, "$.urlCode")))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/shortener/" + JsonPath.read(second, "$.urlCode")))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("https://example.com/dos"));
+    }
+
+    @Test
+    void returnsNotFoundWhenDeletingUnknownCode() throws Exception {
+        mockMvc.perform(delete("/shortener/zzzzzz"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value(404))
+                .andExpect(jsonPath("$.message").value("El código zzzzzz no está asociado a ninguna URL"));
     }
 
     @Test
