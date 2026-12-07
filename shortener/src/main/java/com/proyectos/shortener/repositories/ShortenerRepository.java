@@ -9,5 +9,8 @@ import java.util.Optional;
 @Repository
 public interface ShortenerRepository extends JpaRepository<ShortenedURL, Long> {
     @Query("SELECT s.originalUrl FROM ShortenedURL s WHERE s.urlCode = :urlCode")
-    Optional<String> findByOriginalUrlByUrlCode(String urlCode);
+    Optional<String> findOriginalUrlByUrlCode(String urlCode);
+
+    Optional<ShortenedURL> findByUrlCode(String urlCode);
+    boolean existsByUrlCode(String urlCode);
 }

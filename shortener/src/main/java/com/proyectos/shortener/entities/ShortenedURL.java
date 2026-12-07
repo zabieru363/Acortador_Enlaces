@@ -24,13 +24,13 @@ public class ShortenedURL {
     @Id @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private long id;
 
-    @Column(name = "original_url")
+    @Column(name = "original_url", length = 2048)
     private String originalUrl;
 
     @Column(name = "shorted_url")
     private String shortedUrl;
 
-    @Column(name = "original_code")
+    @Column(name = "original_code", unique = true)
     private String urlCode;
 
 }

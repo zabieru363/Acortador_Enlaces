@@ -13,16 +13,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 
 @RestController
-@RequestMapping(value = "/shortener")
+@RequestMapping("/shortener")
 @RequiredArgsConstructor
 @Tag(name = "Acortador", description = "Operaciones permitidas para el acortador")
 public class ShortenerController {
@@ -40,6 +35,14 @@ public class ShortenerController {
                             mediaType = "application/json",
                             schema = @Schema(implementation = ShortenedURLDTO.class)
                     )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "La URL enviada no es una URL http o https bien formada",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ServiceError.class)
+                    )
             )
     })
     @PostMapping
@@ -47,14 +50,7 @@ public class ShortenerController {
             @Parameter(description = "La URL original a acortar", example = "https://www.riotgames.com/es")
             @RequestParam("url") String url) {
         ShortenedURLDTO shortenedURL = shortenerService.shortenURL(url);
-
-        URI location = ServletUriComponentsBuilder
-                .fromCurrentContextPath()
-                .path("/shortener")
-                .queryParam("urlCode", shortenedURL.urlCode())
-                .build().toUri();
-
-        return ResponseEntity.created(location).body(shortenedURL);
+        return ResponseEntity.created(URI.create(shortenedURL.shortedUrl())).body(shortenedURL);
     }
 
     @Operation(summary = "Redireccionar URL",
@@ -74,13 +70,41 @@ public class ShortenerController {
                     )
             )
     })
-    @GetMapping
+    @GetMapping("/{urlCode}")
     public ResponseEntity<Void> redirectURL(
             @Parameter(description = "El código asociado a URL original", example = "shA238")
-            @RequestParam("urlCode") String urlCode) {
+            @PathVariable("urlCode") String urlCode) {
         return ResponseEntity.status(HttpStatus.FOUND)
                 .location(URI.create(shortenerService.redirectURL(urlCode)))
                 .build();
+    }
+
+    @Operation(summary = "ELiminar URL",
+            description = "Elimina una URL corta de la base de datos a través del código asociado a esta." +
+                    "Si no existe devolverá un 404.")
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Se encontró la URL por código y se eliminó correctamente",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ShortenedURLDTO.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "El código que se envió no está asociado a ninguna URL",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ServiceError.class)
+                    )
+            )
+    })
+    @DeleteMapping("/{urlCode}")
+    public ResponseEntity<ShortenedURLDTO> deleteUrl(
+            @Parameter(description = "El código asociado a URL original", example = "shA238")
+            @PathVariable("urlCode") String urlCode) {
+        return ResponseEntity.ok(shortenerService.deleteUrl(urlCode));
     }
 
 }

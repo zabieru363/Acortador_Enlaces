@@ -8,5 +8,6 @@ public interface ShortenerService {
 
     ShortenedURLDTO shortenURL(String url);
     String redirectURL(String urlCode);
+    ShortenedURLDTO deleteUrl(String urlCode);
 
 }
