@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service;
 @Service
 public interface ShortenerService {
 
-    ShortenedURLDTO shortenURL(String url);
+    ShortenedURLDTO shortenURL(String url, long userId);
     String redirectURL(String urlCode);
-    ShortenedURLDTO deleteUrl(String urlCode);
+    ShortenedURLDTO deleteUrl(String urlCode, long userId);
 
 }

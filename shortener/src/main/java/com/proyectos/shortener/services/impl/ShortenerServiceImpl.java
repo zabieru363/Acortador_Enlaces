@@ -2,8 +2,10 @@ package com.proyectos.shortener.services.impl;
 
 import com.proyectos.shortener.ServiceException;
 import com.proyectos.shortener.entities.ShortenedURL;
+import com.proyectos.shortener.entities.User;
 import com.proyectos.shortener.entities.dto.ShortenedURLDTO;
 import com.proyectos.shortener.repositories.ShortenerRepository;
+import com.proyectos.shortener.repositories.UserRepository;
 import com.proyectos.shortener.services.ShortenerService;
 import lombok.RequiredArgsConstructor;
 import org.sqids.Sqids;
@@ -21,6 +23,7 @@ import static com.proyectos.shortener.services.mappers.ShortenerMapper.fromShort
 public class ShortenerServiceImpl implements ShortenerService {
 
     private final ShortenerRepository shortenerRepository;
+    private final UserRepository userRepository;
 
     private static final int MAX_URL_LENGTH = 2048;
 
@@ -58,12 +61,17 @@ public class ShortenerServiceImpl implements ShortenerService {
 
     @Override
     @Transactional
-    public ShortenedURLDTO shortenURL(String url) {
+    public ShortenedURLDTO shortenURL(String url, long userId) {
         validateUrl(url);
+
+        User user = userRepository.findById(userId).orElseThrow(
+                () -> new ServiceException("El usuario del token no existe",
+                        HttpStatus.UNAUTHORIZED));
 
         var shortenedURL = new ShortenedURL();
 
         shortenedURL.setOriginalUrl(url);
+        shortenedURL.setUser(user);
 
         shortenedURL = shortenerRepository.save(shortenedURL);
 
@@ -88,8 +96,8 @@ public class ShortenerServiceImpl implements ShortenerService {
 
     @Override
     @Transactional
-    public ShortenedURLDTO deleteUrl(String urlCode) {
-        ShortenedURL shortenedURL = shortenerRepository.findByUrlCode(urlCode).orElseThrow(
+    public ShortenedURLDTO deleteUrl(String urlCode, long userId) {
+        ShortenedURL shortenedURL = shortenerRepository.findByUrlCodeAndUserId(urlCode, userId).orElseThrow(
                 () -> new ServiceException("El código " + urlCode + " no está asociado a ninguna URL",
                 HttpStatus.NOT_FOUND));
 

@@ -12,4 +12,6 @@ public interface ShortenerRepository extends JpaRepository<ShortenedURL, Long> {
     Optional<String> findOriginalUrlByUrlCode(String urlCode);
 
     Optional<ShortenedURL> findByUrlCode(String urlCode);
+
+    Optional<ShortenedURL> findByUrlCodeAndUserId(String urlCode, long userId);
 }

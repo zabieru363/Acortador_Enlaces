@@ -1,4 +1,37 @@
+# Configuración común a todos los entornos.
+# Los secretos NO tienen valor por defecto: si falta la variable de entorno, la aplicación no arranca.
+# Los valores de desarrollo están en application-dev.yaml (actívalo con SPRING_PROFILES_ACTIVE=dev).
 spring:
-  profiles:
-    active:
-      - dev
+  application:
+    name: shortener
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    open-in-view: false
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:true}
+
+shortener:
+  sqids:
+    # Alfabeto barajado y secreto: no lo cambies una vez haya enlaces creados
+    alphabet: ${SQIDS_ALPHABET}
+    min-length: 6
+  jwt:
+    # Secreto HS256 en Base64 (mínimo 32 bytes)
+    secret: ${JWT_SECRET}
+    expiration: 1h
+  mail:
+    enabled: true
+    from: ${MAIL_FROM}
+  verification:
+    code-expiration: 15m
+    max-attempts: 5
+    resend-cooldown: 1m
